@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg-primary: #0f0f0f;
+  --color-bg-secondary: #1a1a1a;
+  --color-bg-tertiary: #242424;
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #a0a0a0;
+  --color-border: #333333;
+  --color-accent: #3b82f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #444444;
+}
+
+/* Monospace text */
+.font-mono {
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+}
+
+/* Status indicators */
+.status-online {
+  color: #22c55e;
+}
+
+.status-offline {
+  color: #ef4444;
+}
+
+.status-warning {
+  color: #f59e0b;
+}
+
+.status-unknown {
+  color: #6b7280;
+}
+
+/* Table styling */
+.data-table {
+  @apply w-full text-sm;
+}
+
+.data-table th {
+  @apply text-left px-3 py-2 text-gray-400 font-medium border-b border-gray-700;
+}
+
+.data-table td {
+  @apply px-3 py-2 border-b border-gray-800;
+}
+
+.data-table tr:hover td {
+  @apply bg-gray-800/50;
+}
+
+/* Form inputs */
+input[type="text"],
+input[type="number"],
+input[type="password"],
+select,
+textarea {
+  @apply bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-sm text-gray-100;
+  @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent;
+  @apply placeholder-gray-500;
+}
+
+/* Buttons */
+.btn {
+  @apply px-4 py-2 rounded-md font-medium text-sm transition-colors;
+  @apply focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900;
+}
+
+.btn-primary {
+  @apply bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500;
+}
+
+.btn-secondary {
+  @apply bg-gray-700 text-gray-100 hover:bg-gray-600 focus:ring-gray-500;
+}
+
+.btn-danger {
+  @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+}
+
+.btn-success {
+  @apply bg-green-600 text-white hover:bg-green-700 focus:ring-green-500;
+}
+
+/* Cards */
+.card {
+  @apply bg-gray-800/50 border border-gray-700 rounded-lg;
+}
+
+/* Sidebar navigation */
+.nav-item {
+  @apply flex items-center gap-3 px-3 py-2 rounded-md text-gray-400 hover:bg-gray-800 hover:text-gray-100 transition-colors;
+}
+
+.nav-item.active {
+  @apply bg-blue-600/20 text-blue-400 border-l-2 border-blue-500;
+}
+
+/* Tab panels */
+.tab-list {
+  @apply flex gap-1 border-b border-gray-700 px-4;
+}
+
+.tab {
+  @apply px-4 py-2 text-sm text-gray-400 hover:text-gray-200 border-b-2 border-transparent -mb-px transition-colors;
+}
+
+.tab.active {
+  @apply text-blue-400 border-blue-500;
+}

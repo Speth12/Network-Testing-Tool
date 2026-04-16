@@ -1,0 +1,99 @@
+{
+  "name": "industrial-network-toolsuite",
+  "version": "0.1.0",
+  "description": "Unified industrial network testing tool - Network Scanner, PROFINET, Modbus, OPC UA, REST API, Port Testing",
+  "main": "dist/main/index.js",
+  "author": "Dan",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
+    "dev:renderer": "vite",
+    "dev:main": "wait-on http://localhost:5173 && node scripts/build-main.mjs --dev && node scripts/launch-electron.mjs",
+    "build": "npm run build:renderer && npm run build:main",
+    "build:renderer": "vite build",
+    "build:main": "node scripts/build-main.mjs",
+    "start": "node scripts/launch-electron.mjs",
+    "package": "electron-builder",
+    "package:win": "electron-builder --win",
+    "package:mac": "electron-builder --mac",
+    "package:linux": "electron-builder --linux",
+    "lint": "eslint src --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "electron-rebuild"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.3",
+    "@grpc/proto-loader": "^0.8.0",
+    "axios": "^1.6.7",
+    "better-sqlite3": "^9.4.3",
+    "electron-store": "^8.1.0",
+    "jsmodbus": "^4.0.10",
+    "modbus-serial": "^8.0.16",
+    "mqtt": "^5.15.1",
+    "node-opcua-client": "^2.125.0",
+    "serialport": "^12.0.0",
+    "uuid": "^9.0.1",
+    "zustand": "^4.5.1"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.6.0",
+    "@heroicons/react": "^2.1.1",
+    "@types/better-sqlite3": "^7.6.9",
+    "@types/node": "^20.11.19",
+    "@types/react": "^18.2.56",
+    "@types/react-dom": "^18.2.19",
+    "@types/uuid": "^9.0.8",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.17",
+    "concurrently": "^8.2.2",
+    "electron": "^29.4.6",
+    "electron-builder": "^24.12.0",
+    "esbuild": "^0.28.0",
+    "eslint": "^8.56.0",
+    "eslint-plugin-react": "^7.33.2",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "lucide-react": "^0.344.0",
+    "postcss": "^8.4.35",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.22.1",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.3.3",
+    "vite": "^5.1.4",
+    "wait-on": "^7.2.0"
+  },
+  "overrides": {
+    "hexy": "0.3.5"
+  },
+  "build": {
+    "appId": "com.industrial.network-toolsuite",
+    "productName": "Industrial Network ToolSuite",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development"
+    }
+  }
+}
