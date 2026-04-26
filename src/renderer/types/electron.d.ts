@@ -186,6 +186,7 @@ interface RestRequest {
   url: string;
   headers?: Record<string, string>;
   body?: any;
+  skipTls?: boolean;
   auth?: {
     type: 'none' | 'basic' | 'bearer' | 'apikey';
     username?: string;

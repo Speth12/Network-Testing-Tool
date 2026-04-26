@@ -1,12 +1,14 @@
 import { IpcMain } from 'electron';
 import axios, { AxiosRequestConfig, Method } from 'axios';
 import { v4 as uuidv4 } from 'uuid';
+import https from 'https';
 
 interface RestRequest {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   url: string;
   headers?: Record<string, string>;
   body?: any;
+  skipTls?: boolean;
   auth?: {
     type: 'none' | 'basic' | 'bearer' | 'apikey';
     username?: string;
@@ -36,6 +38,7 @@ export function setupRestHandlers(ipcMain: IpcMain) {
         timeout: request.timeout || 30000,
         signal: controller.signal,
         validateStatus: () => true, // Don't throw on any status
+        httpsAgent: new https.Agent({ rejectUnauthorized: !request.skipTls }),
       };
 
       // Handle body

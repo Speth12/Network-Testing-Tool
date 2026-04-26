@@ -13,6 +13,8 @@ import {
   Zap,
   Shield,
   BookOpen,
+  HelpCircle,
+  Activity,
 } from 'lucide-react';
 
 // Page components (we'll create these next)
@@ -26,11 +28,13 @@ import DeviceInventoryPage from './pages/DeviceInventory';
 import SettingsPage from './pages/Settings';
 import MqttClientPage from './pages/MqttClient';
 import GrpcClientPage from './pages/GrpcClient';
+import DashboardPage from './pages/Dashboard';
 import RawProtocolPage from './pages/RawProtocol';
 import PlcnextGuidePage from './pages/PlcnextGuide';
 
 const navItems = [
   { path: '/', icon: Network, label: 'Network Scanner', description: 'Discover devices on subnet' },
+  { path: '/dashboard', icon: Activity, label: 'Live Dashboard', description: 'Monitor & write live variables' },
   { path: '/modbus', icon: Cpu, label: 'Modbus Client', description: 'TCP/RTU register access' },
   { path: '/modbus-sim', icon: Radio, label: 'Modbus Simulator', description: 'Slave device emulation' },
   { path: '/opcua', icon: Database, label: 'OPC UA Client', description: 'Browse and monitor' },
@@ -45,6 +49,7 @@ const bottomNavItems = [
   { path: '/devices', icon: FolderOpen, label: 'Device Inventory' },
   { path: '/plcnext', icon: BookOpen, label: 'PLCnext Guide' },
   { path: '/settings', icon: Settings, label: 'Settings' },
+  { path: '/help', icon: HelpCircle, label: 'Help' },
 ];
 
 function App() {
@@ -60,7 +65,7 @@ function App() {
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <Network size={18} />
             </div>
-            Network ToolSuite
+            Network ToolSuite Alpha
           </h1>
           <p className="text-xs text-gray-500 mt-1">Industrial Testing Platform</p>
         </div>
@@ -127,12 +132,23 @@ function App() {
             <Route path="/rest" element={<RestClientPage />} />
             <Route path="/mqtt" element={<MqttClientPage />} />
             <Route path="/grpc" element={<GrpcClientPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/raw" element={<RawProtocolPage />} />
             <Route path="/ports" element={<PortScannerPage />} />
             <Route path="/devices" element={<DeviceInventoryPage />} />
             <Route path="/plcnext" element={<PlcnextGuidePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/help" element={
+              <div className="flex items-center justify-center h-full">
+                <p className="text-2xl font-semibold text-yellow-400">ohhhhh noooo, you're in big trouble now</p>
+              </div>
+            } />
           </Routes>
+        </div>
+
+        {/* Warning Footer */}
+        <div className="border-t border-yellow-600/40 bg-yellow-900/20 px-6 py-2 flex items-center justify-center">
+          <p className="text-xs text-yellow-500 font-medium tracking-wide">⚠ USE AT YOUR OWN RISK ⚠</p>
         </div>
       </main>
     </div>

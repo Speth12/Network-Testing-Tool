@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Square, RefreshCw, Download, Search, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useConnectionStore } from '../stores/connectionStore';
 
 interface NetworkInterface {
   name: string;
@@ -71,11 +72,14 @@ function OpenInMenu({ ip }: OpenInMenuProps) {
 }
 
 function NetworkScannerPage() {
+  const storeScanResults = useConnectionStore((s) => s.scanResults);
+  const setStoreScanResults = useConnectionStore((s) => s.setScanResults);
+
   const [interfaces, setInterfaces] = useState<NetworkInterface[]>([]);
   const [selectedInterface, setSelectedInterface] = useState<string>('');
   const [customSubnet, setCustomSubnet] = useState<string>('');
   const [isScanning, setIsScanning] = useState(false);
-  const [results, setResults] = useState<ScanResult[]>([]);
+  const [results, setResults] = useState<ScanResult[]>(storeScanResults);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -120,6 +124,7 @@ function NetworkScannerPage() {
 
       const scanResults = await window.electronAPI.network.scanSubnet(customSubnet);
       setResults(scanResults);
+      setStoreScanResults(scanResults);
     } catch (error) {
       console.error('Scan failed:', error);
     } finally {

@@ -84,6 +84,7 @@ body {
 }
 
 /* Form inputs */
+input:not([type]),
 input[type="text"],
 input[type="number"],
 input[type="password"],

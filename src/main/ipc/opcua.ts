@@ -140,15 +140,29 @@ export function setupOpcuaHandlers(ipcMain: IpcMain) {
   });
 
   // Write node value
-  ipcMain.handle('opcua:write', async (_, sessionId: string, nodeId: string, value: any) => {
+  ipcMain.handle('opcua:write', async (_, sessionId: string, nodeId: string, value: any, dataTypeStr?: string) => {
     const opcSession = getSession(sessionId);
+
+    // Resolve DataType: prefer explicit string, else infer from JS type
+    let dataType: DataType;
+    if (dataTypeStr && (DataType as any)[dataTypeStr] !== undefined) {
+      dataType = (DataType as any)[dataTypeStr];
+    } else if (typeof value === 'boolean') {
+      dataType = DataType.Boolean;
+    } else if (typeof value === 'string') {
+      dataType = DataType.String;
+    } else if (Number.isInteger(value)) {
+      dataType = DataType.Int32;
+    } else {
+      dataType = DataType.Double;
+    }
 
     const statusCode = await opcSession.session.write({
       nodeId: NodeId.resolveNodeId(nodeId),
       attributeId: AttributeIds.Value,
       value: {
         value: {
-          dataType: DataType.Variant,
+          dataType,
           value,
         },
       },

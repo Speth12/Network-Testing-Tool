@@ -118,25 +118,30 @@ export function setupGrpcHandlers(ipcMain: IpcMain) {
 
   // Load and parse a proto file — returns discovered services & methods
   ipcMain.handle('grpc:load-proto', async (_event, opts: {
-    type: 'file' | 'plcnext-dataaccess' | 'grpc-health';
+    type: 'file' | 'plcnext-dataaccess' | 'grpc-health' | 'content';
     filePath?: string;
+    protoContent?: string;
   }) => {
     let protoPath: string;
+    let content: string;
     if (opts.type === 'plcnext-dataaccess') {
-      protoPath = writeProtoToTemp(PLCNEXT_DATAACCESS_PROTO, 'plcnext_dataaccess.proto');
+      content = PLCNEXT_DATAACCESS_PROTO;
+      protoPath = writeProtoToTemp(content, 'plcnext_dataaccess.proto');
     } else if (opts.type === 'grpc-health') {
-      protoPath = writeProtoToTemp(GRPC_HEALTH_PROTO, 'grpc_health.proto');
+      content = GRPC_HEALTH_PROTO;
+      protoPath = writeProtoToTemp(content, 'grpc_health.proto');
+    } else if (opts.type === 'content' && opts.protoContent) {
+      content = opts.protoContent;
+      protoPath = writeProtoToTemp(content, 'custom_proto.proto');
     } else if (opts.filePath) {
       protoPath = opts.filePath;
+      content = fs.readFileSync(opts.filePath, 'utf8');
     } else {
-      throw new Error('Provide filePath or choose a built-in type');
+      throw new Error('Provide filePath, protoContent, or choose a built-in type');
     }
 
     const grpcObj = loadProtoFile(protoPath);
     const services = extractServices(grpcObj);
-    const content = opts.filePath ? fs.readFileSync(opts.filePath, 'utf8') :
-      opts.type === 'plcnext-dataaccess' ? PLCNEXT_DATAACCESS_PROTO : GRPC_HEALTH_PROTO;
-
     return { services, protoPath, protoContent: content };
   });
 

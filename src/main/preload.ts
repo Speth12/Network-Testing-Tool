@@ -49,8 +49,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     disconnect: (sessionId: string) => ipcRenderer.invoke('opcua:disconnect', sessionId),
     browse: (sessionId: string, nodeId: string) => ipcRenderer.invoke('opcua:browse', sessionId, nodeId),
     read: (sessionId: string, nodeIds: string[]) => ipcRenderer.invoke('opcua:read', sessionId, nodeIds),
-    write: (sessionId: string, nodeId: string, value: any) =>
-      ipcRenderer.invoke('opcua:write', sessionId, nodeId, value),
+    write: (sessionId: string, nodeId: string, value: any, dataType?: string) =>
+      ipcRenderer.invoke('opcua:write', sessionId, nodeId, value, dataType),
     subscribe: (sessionId: string, nodeIds: string[], interval: number) =>
       ipcRenderer.invoke('opcua:subscribe', sessionId, nodeIds, interval),
     unsubscribe: (sessionId: string, subscriptionId: string) =>

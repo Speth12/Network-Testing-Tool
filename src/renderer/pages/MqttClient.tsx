@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useConnectionStore } from '../stores/connectionStore';
 import {
   Link, Unlink, Plus, Trash2, Send, RefreshCw,
   ChevronRight, ChevronDown, Eye, EyeOff, Copy,
@@ -120,15 +121,21 @@ function TreeNodeRow({
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 function MqttClientPage() {
+  const storeMqtt = useConnectionStore((s) => s.mqtt);
+  const setStoreMqtt = useConnectionStore((s) => s.setMqtt);
   const location = useLocation();
   const prefill = (location.state as any)?.host ?? '';
 
   // Connection config
-  const [host, setHost] = useState(prefill || 'localhost');
-  const [port, setPort] = useState(1883);
-  const [clientId, setClientId] = useState(`ToolSuite_${Math.random().toString(16).slice(2, 8)}`);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [host, setHost] = useState(prefill || storeMqtt.host || 'localhost');
+  const [port, setPort] = useState(storeMqtt.port || 1883);
+  const [clientId, setClientId] = useState(storeMqtt.clientId || `ToolSuite_${Math.random().toString(16).slice(2, 8)}`);
+  const [username, setUsername] = useState(storeMqtt.username || '');
+  const [password, setPassword] = useState(storeMqtt.password || '');
+
+  useEffect(() => {
+    setStoreMqtt({ host, port, clientId, username, password });
+  }, [host, port, clientId, username, password]);
   const [ssl, setSsl] = useState(false);
   const [rejectUnauthorized, setRejectUnauthorized] = useState(true);
   const [mqttVersion, setMqttVersion] = useState<3 | 4 | 5>(4);
@@ -346,19 +353,19 @@ function MqttClientPage() {
       <div className="flex flex-1 overflow-hidden min-h-0">
 
         {/* Left: Subscribe + Tree/Stream ─────────────────────────────────── */}
-        <div className="flex flex-col w-72 border-r border-gray-800 flex-shrink-0 overflow-hidden">
+        <div className="flex flex-col w-80 border-r border-gray-800 flex-shrink-0 overflow-hidden">
           {/* Subscribe input */}
           <div className="p-3 border-b border-gray-800 space-y-2">
             <p className="text-xs text-gray-400 uppercase tracking-wider">Subscriptions</p>
+            <input value={newTopic} onChange={(e) => setNewTopic(e.target.value)} placeholder="#" className="w-full text-sm" onKeyDown={(e) => e.key === 'Enter' && handleSubscribe()} disabled={!isConnected} />
             <div className="flex gap-1">
-              <input value={newTopic} onChange={(e) => setNewTopic(e.target.value)} placeholder="#" className="flex-1 text-sm" onKeyDown={(e) => e.key === 'Enter' && handleSubscribe()} disabled={!isConnected} />
-              <select value={newQos} onChange={(e) => setNewQos(Number(e.target.value) as any)} className="w-14 text-sm" disabled={!isConnected}>
+              <select value={newQos} onChange={(e) => setNewQos(Number(e.target.value) as any)} className="flex-1 text-sm" disabled={!isConnected}>
                 <option value={0}>QoS 0</option>
                 <option value={1}>QoS 1</option>
                 <option value={2}>QoS 2</option>
               </select>
-              <button onClick={handleSubscribe} disabled={!isConnected} className="btn btn-primary p-1.5" title="Subscribe">
-                <Plus size={14} />
+              <button onClick={handleSubscribe} disabled={!isConnected} className="btn btn-primary px-3 py-1.5 text-xs flex items-center gap-1" title="Subscribe">
+                <Plus size={13} /> Subscribe
               </button>
             </div>
             <div className="space-y-1 max-h-24 overflow-y-auto">

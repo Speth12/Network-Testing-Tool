@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
-import { 
-  Play, 
-  Square, 
-  RefreshCw, 
-  Link, 
-  Unlink, 
+import React, { useState, useCallback, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import {
+  Play,
+  Square,
+  RefreshCw,
+  Link,
+  Unlink,
   Search,
   Download,
   Upload,
@@ -12,6 +13,7 @@ import {
   Plus,
   Copy
 } from 'lucide-react';
+import { useConnectionStore } from '../stores/connectionStore';
 
 type ConnectionType = 'tcp' | 'rtu';
 type FunctionCode = 'fc01' | 'fc02' | 'fc03' | 'fc04' | 'fc05' | 'fc06' | 'fc15' | 'fc16';
@@ -69,18 +71,33 @@ const DATA_FORMATS: { value: DataFormat; label: string }[] = [
 const BAUD_RATES = [9600, 19200, 38400, 57600, 115200];
 
 function ModbusClientPage() {
+  const storeModbus = useConnectionStore((s) => s.modbus);
+  const setStoreModbus = useConnectionStore((s) => s.setModbus);
+  const location = useLocation();
+
   // Connection state
   const [config, setConfig] = useState<ModbusConfig>({
     type: 'tcp',
-    host: '192.168.1.1',
-    port: 502,
+    host: storeModbus.host || '192.168.1.1',
+    port: storeModbus.port || 502,
     serialPort: 'COM1',
     baudRate: 9600,
     dataBits: 8,
     stopBits: 1,
     parity: 'none',
-    slaveId: 1,
+    slaveId: storeModbus.unitId || 1,
   });
+
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.host) {
+      setConfig((prev) => ({ ...prev, host: state.host }));
+    }
+  }, []);
+
+  useEffect(() => {
+    setStoreModbus({ host: config.host, port: config.port, unitId: config.slaveId });
+  }, [config.host, config.port, config.slaveId]);
   const [connectionId, setConnectionId] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -96,8 +113,11 @@ function ModbusClientPage() {
 
   // Write state
   const [writeAddress, setWriteAddress] = useState(0);
-  const [writeValue, setWriteValue] = useState('');
-  const [writeValues, setWriteValues] = useState<string>('');
+  const [writeQuantity, setWriteQuantity] = useState(5);
+  const [writeRows, setWriteRows] = useState<{ address: number; value: string }[]>(
+    Array.from({ length: 5 }, (_, i) => ({ address: i, value: '0' }))
+  );
+  const [writeStatus, setWriteStatus] = useState<string | null>(null);
 
   // Scan state
   const [scanStart, setScanStart] = useState(1);
@@ -188,36 +208,45 @@ function ModbusClientPage() {
     }
   };
 
+  const regenerateWriteRows = (startAddr: number, qty: number) => {
+    setWriteRows((prev) =>
+      Array.from({ length: qty }, (_, i) => ({
+        address: startAddr + i,
+        value: prev[i]?.value ?? '0',
+      }))
+    );
+  };
+
   const handleWrite = async () => {
     if (!connectionId) return;
-
+    setWriteStatus(null);
     try {
       switch (functionCode) {
         case 'fc05':
           await window.electronAPI.modbus.writeSingleCoil(
-            connectionId,
-            writeAddress,
-            writeValue === '1' || writeValue.toLowerCase() === 'true'
+            connectionId, writeAddress,
+            writeRows[0]?.value === '1' || writeRows[0]?.value?.toLowerCase() === 'true'
           );
           break;
         case 'fc06':
           await window.electronAPI.modbus.writeSingleRegister(
-            connectionId,
-            writeAddress,
-            parseInt(writeValue, 10)
+            connectionId, writeAddress, parseInt(writeRows[0]?.value ?? '0', 10)
           );
           break;
         case 'fc15':
-          const coilValues = writeValues.split(',').map((v) => v.trim() === '1');
-          await window.electronAPI.modbus.writeMultipleCoils(connectionId, writeAddress, coilValues);
+          await window.electronAPI.modbus.writeMultipleCoils(
+            connectionId, writeAddress,
+            writeRows.map((r) => r.value === '1' || r.value.toLowerCase() === 'true')
+          );
           break;
         case 'fc16':
-          const regValues = writeValues.split(',').map((v) => parseInt(v.trim(), 10));
-          await window.electronAPI.modbus.writeMultipleRegisters(connectionId, writeAddress, regValues);
+          await window.electronAPI.modbus.writeMultipleRegisters(
+            connectionId, writeAddress,
+            writeRows.map((r) => parseInt(r.value, 10) || 0)
+          );
           break;
       }
-      // Re-read after write to verify
-      handleRead();
+      setWriteStatus('Write successful');
     } catch (error: any) {
       console.error('Write error:', error);
       setConnectionError(error.message || 'Write failed');
@@ -547,18 +576,21 @@ function ModbusClientPage() {
       {/* Write Panel */}
       {activeTab === 'write' && (
         <div className="card p-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
             <div>
               <label className="block text-xs text-gray-400 mb-1">Function Code</label>
               <select
                 value={functionCode}
-                onChange={(e) => setFunctionCode(e.target.value as FunctionCode)}
+                onChange={(e) => {
+                  const fc = e.target.value as FunctionCode;
+                  setFunctionCode(fc);
+                  const single = fc === 'fc05' || fc === 'fc06';
+                  regenerateWriteRows(writeAddress, single ? 1 : writeQuantity);
+                }}
                 className="w-full"
               >
                 {FUNCTION_CODES.filter((fc) => fc.type === 'write').map((fc) => (
-                  <option key={fc.value} value={fc.value}>
-                    {fc.label}
-                  </option>
+                  <option key={fc.value} value={fc.value}>{fc.label}</option>
                 ))}
               </select>
             </div>
@@ -567,42 +599,92 @@ function ModbusClientPage() {
               <input
                 type="number"
                 value={writeAddress}
-                onChange={(e) => setWriteAddress(parseInt(e.target.value) || 0)}
+                onChange={(e) => {
+                  const addr = parseInt(e.target.value) || 0;
+                  setWriteAddress(addr);
+                  regenerateWriteRows(addr, functionCode === 'fc05' || functionCode === 'fc06' ? 1 : writeQuantity);
+                }}
                 min={0}
                 className="w-full"
               />
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-xs text-gray-400 mb-1">
-                {functionCode === 'fc05' || functionCode === 'fc06' ? 'Value' : 'Values (comma-separated)'}
-              </label>
-              {functionCode === 'fc05' || functionCode === 'fc06' ? (
+            {(functionCode === 'fc15' || functionCode === 'fc16') && (
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Quantity</label>
                 <input
-                  type="text"
-                  value={writeValue}
-                  onChange={(e) => setWriteValue(e.target.value)}
-                  placeholder={functionCode === 'fc05' ? '0 or 1' : 'Register value'}
+                  type="number"
+                  value={writeQuantity}
+                  onChange={(e) => {
+                    const qty = Math.max(1, parseInt(e.target.value) || 1);
+                    setWriteQuantity(qty);
+                    regenerateWriteRows(writeAddress, qty);
+                  }}
+                  min={1}
+                  max={125}
                   className="w-full"
                 />
-              ) : (
-                <input
-                  type="text"
-                  value={writeValues}
-                  onChange={(e) => setWriteValues(e.target.value)}
-                  placeholder="1, 2, 3, 4"
-                  className="w-full"
-                />
-              )}
+              </div>
+            )}
+            <div className="flex items-end">
+              <button
+                onClick={handleWrite}
+                disabled={!isConnected}
+                className="btn btn-success flex items-center gap-2 w-full justify-center"
+              >
+                <Upload size={16} />
+                Write
+              </button>
             </div>
           </div>
-          <button
-            onClick={handleWrite}
-            disabled={!isConnected}
-            className="btn btn-success flex items-center gap-2"
-          >
-            <Upload size={16} />
-            Write
-          </button>
+
+          {/* Write status */}
+          {writeStatus && (
+            <div className="mb-3 px-3 py-2 bg-green-900/30 border border-green-800 rounded text-sm text-green-400">
+              ✓ {writeStatus}
+            </div>
+          )}
+
+          {/* Editable register table */}
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Address</th>
+                  <th>Hex</th>
+                  <th>Value {functionCode === 'fc05' || functionCode === 'fc15' ? '(0/1)' : '(decimal)'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {writeRows.map((row, idx) => {
+                  const numVal = parseInt(row.value, 10) || 0;
+                  const hex = '0x' + numVal.toString(16).toUpperCase().padStart(4, '0');
+                  return (
+                    <tr key={row.address}>
+                      <td className="font-mono text-blue-400">{row.address}</td>
+                      <td className="font-mono text-gray-400">
+                        {(functionCode === 'fc05' || functionCode === 'fc15')
+                          ? (row.value === '1' ? '0x0001' : '0x0000')
+                          : hex}
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.value}
+                          onChange={(e) => {
+                            const updated = [...writeRows];
+                            updated[idx] = { ...updated[idx], value: e.target.value };
+                            setWriteRows(updated);
+                          }}
+                          className="w-32 py-1 px-2 text-sm font-mono"
+                          placeholder={functionCode === 'fc05' || functionCode === 'fc15' ? '0 or 1' : '0'}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useConnectionStore } from '../stores/connectionStore';
 import {
   Link,
   Unlink,
@@ -62,12 +64,29 @@ const NODE_CLASS_NAMES: Record<number, string> = {
 };
 
 function OpcuaClientPage() {
+  const storeOpcua = useConnectionStore((s) => s.opcua);
+  const setStoreOpcua = useConnectionStore((s) => s.setOpcua);
+  const location = useLocation();
+
   const [config, setConfig] = useState<OpcuaConfig>({
-    endpointUrl: 'opc.tcp://localhost:4840',
+    endpointUrl: storeOpcua.endpointUrl || 'opc.tcp://localhost:4840',
     securityMode: 'None',
     username: '',
     password: '',
   });
+
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.endpointUrl) {
+      setConfig((prev) => ({ ...prev, endpointUrl: state.endpointUrl }));
+    } else if (state?.host) {
+      setConfig((prev) => ({ ...prev, endpointUrl: `opc.tcp://${state.host}:4840` }));
+    }
+  }, []);
+
+  useEffect(() => {
+    setStoreOpcua({ endpointUrl: config.endpointUrl });
+  }, [config.endpointUrl]);
 
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -281,13 +300,27 @@ function OpcuaClientPage() {
     setIsWriting(true);
     setWriteStatus(null);
     try {
-      // Try to coerce value: bool, number, or string
-      let coerced: any = writeValue;
-      if (writeValue === 'true') coerced = true;
-      else if (writeValue === 'false') coerced = false;
-      else if (!isNaN(Number(writeValue)) && writeValue.trim() !== '') coerced = Number(writeValue);
+      // Look up the known dataType for this node from monitored items
+      const knownDataType = monitoredItems.find((i) => i.nodeId === writeNodeId)?.dataType
+        ?? selectedNode?.dataType;
 
-      const result = await window.electronAPI.opcua.write(sessionId, writeNodeId, coerced);
+      // Coerce value to match the known dataType
+      let coerced: any = writeValue;
+      if (knownDataType === 'Boolean') {
+        coerced = writeValue === '1' || writeValue.toLowerCase() === 'true';
+      } else if (knownDataType && ['Int16','UInt16','Int32','UInt32','Byte','SByte'].includes(knownDataType)) {
+        coerced = parseInt(writeValue, 10);
+      } else if (knownDataType && ['Float','Double'].includes(knownDataType)) {
+        coerced = parseFloat(writeValue);
+      } else if (writeValue === 'true') {
+        coerced = true;
+      } else if (writeValue === 'false') {
+        coerced = false;
+      } else if (!isNaN(Number(writeValue)) && writeValue.trim() !== '') {
+        coerced = Number(writeValue);
+      }
+
+      const result = await window.electronAPI.opcua.write(sessionId, writeNodeId, coerced, knownDataType);
       setWriteStatus({ ok: result.success, msg: result.statusCode || 'OK' });
     } catch (err: any) {
       setWriteStatus({ ok: false, msg: err.message });

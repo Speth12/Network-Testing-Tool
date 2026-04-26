@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useConnectionStore } from '../stores/connectionStore';
 import {
   Play,
   Square,
@@ -62,8 +64,21 @@ const INDUSTRIAL_PORTS = [
 ];
 
 function PortScannerPage() {
+  const storePortScanner = useConnectionStore((s) => s.portScanner);
+  const setStorePortScanner = useConnectionStore((s) => s.setPortScanner);
+  const location = useLocation();
+
   // Scan config
-  const [host, setHost] = useState('192.168.1.1');
+  const [host, setHost] = useState(storePortScanner.host || '192.168.1.1');
+
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.host) setHost(state.host);
+  }, []);
+
+  useEffect(() => {
+    setStorePortScanner({ host });
+  }, [host]);
   const [portRange, setPortRange] = useState('1-1024');
   const [scanType, setScanType] = useState<ScanType>('tcp');
   const [timeout, setTimeout] = useState(2000);
@@ -74,7 +89,7 @@ function PortScannerPage() {
   const [scanResults, setScanResults] = useState<PortResult[]>([]);
 
   // UDP Testing
-  const [udpHost, setUdpHost] = useState('192.168.1.1');
+  const [udpHost, setUdpHost] = useState(storePortScanner.host || '192.168.1.1');
   const [udpPort, setUdpPort] = useState(502);
   const [udpMessage, setUdpMessage] = useState('');
   const [udpHexMode, setUdpHexMode] = useState(false);
